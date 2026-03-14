@@ -90,7 +90,7 @@ class CheckedType:
             A callable with signature ``(value: Any, name: str) -> None`` that
             raises when the constraint is violated.
         """
-        assumptions = cls._checked_type_registry.setdefault(annotation.__name__)
+        assumptions = cls._checked_type_registry.setdefault(annotation.__name__, list())
         assumptions.append(assumption)
     
     @classmethod
@@ -177,5 +177,25 @@ if __name__ == '__main__':
         print(e)
     try:
         print(f"{apply_discount(200, 50)=}")
+    except ValueError as e:
+        print(e)
+
+    # alternative approach that doesn't make static type checkers complain:
+    type AlternativePrice = float
+    type AlternativeDiscount = float
+    CheckedType.register_assumption(AlternativePrice, non_negative)
+    CheckedType.register_assumption(AlternativeDiscount, in_unit_interval)
+
+    @with_checked_assumptions
+    def alternative_apply_discount(price: AlternativePrice, discount: AlternativeDiscount)->AlternativePrice:
+        return (1. - discount) * price
+
+    print(f"{alternative_apply_discount(200, .5)=}")
+    try:
+        print(f"{alternative_apply_discount(-100, .2)=}")
+    except ValueError as e:
+        print(e)
+    try:
+        print(f"{alternative_apply_discount(200, 50)=}")
     except ValueError as e:
         print(e)
